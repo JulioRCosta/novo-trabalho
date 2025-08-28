@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculadora Elétrica</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1e1e2f;
+      color: #fff;
+      padding: 30px;
+      max-width: 900px;
+      margin: auto;
+    }
+    h1 {
+      text-align: center;
+      color: #00ffe7;
+    }
+    label, select, input {
+      display: block;
+      margin: 10px 0;
+    }
+    input, select {
+      padding: 5px;
+      border-radius: 4px;
+      border: none;
+      width: 100%;
+    }
+    .section {
+      margin-bottom: 20px;
+      padding: 20px;
+      background: #2e2e4d;
+      border-radius: 10px;
+    }
+    button {
+      background: #00ffe7;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+    button:hover {
+      background: #00ccb6;
+    }
+    .output {
+      margin-top: 20px;
+      padding: 20px;
+      background: #343456;
+      border-radius: 10px;
+      color: #00ff99;
+    }
+    .error {
+      color: #ff6060;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Calculadora Elétrica</h1>
+
+  <div class="section">
+    <label>Tipo de associação dos resistores:</label>
+    <select id="tipo" onchange="mostrarOpcoesMisto()">
+      <option value="serie">Série</option>
+      <option value="paralelo">Paralelo</option>
+      <option value="misto">Misto (até 2 em série + até 3 em paralelo)</option>
+    </select>
+
+    <label>Quantidade de geradores:</label>
+    <input type="number" id="qtdGeradores" min="1" value="1" onchange="gerarCamposGeradores()">
+
+    <div id="geradores"></div>
+
+    <!-- Resistores normais -->
+    <div id="resistoresNormais">
+      <label>Quantidade de resistores:</label>
+      <input type="number" id="qtdResistores" min="1" value="1" onchange="gerarCamposResistores()">
+      <div id="resistores"></div>
+    </div>
+
+    <!-- Resistores mistos -->
+    <div id="resistoresMistos" style="display:none;">
+      <h3>Grupo em Série (máx 2)</h3>
+      <input type="number" id="serie1" placeholder="Resistor 1 (Ω)">
+      <input type="number" id="serie2" placeholder="Resistor 2 (Ω)">
+      
+      <h3>Grupo em Paralelo (máx 3)</h3>
+      <input type="number" id="paralelo1" placeholder="Resistor 1 (Ω)">
+      <input type="number" id="paralelo2" placeholder="Resistor 2 (Ω)">
+      <input type="number" id="paralelo3" placeholder="Resistor 3 (Ω)">
+    </div>
+
+    <button onclick="calcular()">Calcular</button>
+  </div>
+
+  <div class="output" id="saida"></div>
+
+  <script>
+    function mostrarOpcoesMisto() {
+      const tipo = document.getElementById("tipo").value;
+      if (tipo === "misto") {
+        document.getElementById("resistoresNormais").style.display = "none";
+        document.getElementById("resistoresMistos").style.display = "block";
+      } else {
+        document.getElementById("resistoresNormais").style.display = "block";
+        document.getElementById("resistoresMistos").style.display = "none";
+      }
+    }
+
+    function gerarCamposGeradores() {
+      const qtd = parseInt(document.getElementById('qtdGeradores').value);
+      const container = document.getElementById('geradores');
+      container.innerHTML = '';
+      for (let i = 1; i <= qtd; i++) {
+        container.innerHTML += `<label>Tensão do gerador ${i} (V):</label><input type="number" id="gerador${i}" min="0" step="any" required>`;
+      }
+    }
+
+    function gerarCamposResistores() {
+      const qtd = parseInt(document.getElementById('qtdResistores').value);
+      const container = document.getElementById('resistores');
+      container.innerHTML = '';
+      for (let i = 1; i <= qtd; i++) {
+        container.innerHTML += `<label>Valor do resistor ${i} (Ω):</label><input type="number" id="resistor${i}" min="0.01" step="any" required>`;
+      }
+    }
+
+    function calcular() {
+      const tipo = document.getElementById('tipo').value;
+      const qtdGeradores = parseInt(document.getElementById('qtdGeradores').value);
+      const geradores = [];
+      for (let i = 1; i <= qtdGeradores; i++) {
+        const val = parseFloat(document.getElementById(`gerador${i}`).value);
+        if (isNaN(val) || val < 0) {
+          alert(`Tensão inválida no gerador ${i}`);
+          return;
+        }
+        geradores.push(val);
+      }
+      const Vtotal = geradores.reduce((a, b) => a + b, 0);
+      let Itotal, Req, saidaHTML = "";
+
+      if (tipo === 'serie' || tipo === 'paralelo') {
+        const qtdResistores = parseInt(document.getElementById('qtdResistores').value);
+        const resistores = [];
+        for (let i = 1; i <= qtdResistores; i++) {
+          const val = parseFloat(document.getElementById(`resistor${i}`).value);
+          if (isNaN(val) || val <= 0) {
+            alert(`Resistência inválida no resistor ${i}`);
+            return;
+          }
+          resistores.push(val);
+        }
+
+        if (tipo === 'serie') {
+          Req = resistores.reduce((a, b) => a + b, 0);
+          Itotal = Vtotal / Req;
+          saidaHTML += `<h3>Associação em Série</h3>`;
+          saidaHTML += `<p>Resistência equivalente: ${Req.toFixed(2)} Ω</p>`;
+          saidaHTML += `<p>Corrente total: ${Itotal.toFixed(2)} A</p>`;
+          saidaHTML += `<p>Tensão total: ${Vtotal.toFixed(2)} V</p>`;
+        } else {
+          const invReq = resistores.reduce((a, b) => a + (1 / b), 0);
+          Req = 1 / invReq;
+          Itotal = Vtotal / Req;
+          saidaHTML += `<h3>Associação em Paralelo</h3>`;
+          saidaHTML += `<p>Resistência equivalente: ${Req.toFixed(2)} Ω</p>`;
+          saidaHTML += `<p>Corrente total: ${Itotal.toFixed(2)} A</p>`;
+          saidaHTML += `<p>Tensão total: ${Vtotal.toFixed(2)} V</p>`;
+        }
+      }
+
+      if (tipo === 'misto') {
+        // Série
+        let Rs = 0;
+        for (let i = 1; i <= 2; i++) {
+          const val = parseFloat(document.getElementById(`serie${i}`).value);
+          if (!isNaN(val) && val > 0) Rs += val;
+        }
+
+        // Paralelo
+        let invRp = 0;
+        for (let i = 1; i <= 3; i++) {
+          const val = parseFloat(document.getElementById(`paralelo${i}`).value);
+          if (!isNaN(val) && val > 0) invRp += 1 / val;
+        }
+        let Rp = invRp > 0 ? 1 / invRp : 0;
+
+        Req = Rs + Rp;
+        Itotal = Vtotal / Req;
+
+        saidaHTML += `<h3>Associação Mista</h3>`;
+        saidaHTML += `<p>Resistência do grupo em Série: ${Rs.toFixed(2)} Ω</p>`;
+        saidaHTML += `<p>Resistência do grupo em Paralelo: ${Rp.toFixed(2)} Ω</p>`;
+        saidaHTML += `<p><b>Resistência equivalente total: ${Req.toFixed(2)} Ω</b></p>`;
+        saidaHTML += `<p>Corrente total: ${Itotal.toFixed(2)} A</p>`;
+        saidaHTML += `<p>Tensão total: ${Vtotal.toFixed(2)} V</p>`;
+      }
+
+      saidaHTML += `<h3>Potência total fornecida: ${(Vtotal * Itotal).toFixed(2)} W</h3>`;
+      document.getElementById("saida").innerHTML = saidaHTML;
+    }
+
+    // Inicializar campos padrão
+    gerarCamposGeradores();
+    gerarCamposResistores();
+  </script>
+
+</body>
+</html>
